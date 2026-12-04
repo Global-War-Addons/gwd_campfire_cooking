@@ -1,0 +1,116 @@
+; DLTX-патч дерева system.ltx аддона gwd_campfire_cooking: зона переносного костра, набор «костёр» и жареное мясо мутантов.
+; Правила патчей - wiki/doc/addons/patches.md («DLTX: патчи ltx»): файл configs\mod_system_<что угодно>.ltx патчит system.ltx
+; и всё, что он подключает через #include. UTF-8 без BOM. Комментарии - от ";" до конца строки.
+
+; ---------------------------------------------------------------------------------------------------------------
+; Зона переносного костра. Это костёр базы (Z_CFIRE, configs\zones\zone_campfire.ltx) со своим биндером: биндер кладёт зону
+; в db.campfire_table_by_smart_names под ключом gwd_cc_no_smart (так bind_campfire.save_state держит огонь через сейв, а
+; НПС и смарты костёр не трогают). Зону создаёт и удаляет скрипт (alife():create), в левел-редакторе её нет.
+[gwd_cc_campfire_zone]:campfire
+$spawn         = "campfire\campfire_dynamics"
+script_binding = gwd_campfire_cooking_fire.bind_zone
+
+; ---------------------------------------------------------------------------------------------------------------
+; Набор «переносной костёр». Обычный "съедобный" предмет (класс II_ANTIR, как наборы gwd_base_building): использование
+; из инвентаря шлёт on_before_item_use, аддон отменяет "съедание" и ставит костёр; набор тратится, когда костёр
+; поставлен, и возвращается, когда костёр убран. Иконка и модель - базы (набор инструментов); для релиза нужна своя иконка.
+[gwd_cc_kit_campfire]:booster
+GroupControlSection  = spawn_group
+discovery_dependency =
+$spawn               = "gwd_campfire_cooking\kit"
+$prefetch            = 8
+class                = II_ANTIR          ; съедобный предмет: движок шлёт on_before_item_use до того, как его "съедят"
+cform                = skeleton
+visual               = dynamics\equipments\quest\box_toolkit_1.ogf
+inv_icon             = ui_icon_equipment\items\repairkits\toolkit_1
+inv_grid_x           = 6
+inv_grid_y           = 7
+inv_grid_width       = 2
+inv_grid_height      = 1
+inv_weight           = 2.0
+cost                 = 500
+inv_name             = st_gwd_cc_kit_name
+inv_name_short       = st_gwd_cc_kit_name
+description          = st_gwd_cc_kit_descr
+eat_health           = 0
+eat_satiety          = 0
+eat_power            = 0
+eat_radiation        = 0
+eat_alcohol          = 0
+wounds_heal_perc     = 0
+remove_after_use     = false             ; аддон всё равно отменяет использование; без его Lua набор не теряется
+
+; ---------------------------------------------------------------------------------------------------------------
+; Жареное мясо мутантов: наследуют сырое (вид, вес, иконка, сетка - те же), меняются имя, описание, цена и еда.
+; Сытность примерно x1.4 от сырого, радиация x0.15, здоровье не отнимает, а чуть прибавляет. Алкоголь - 0.
+; Иконки - сырого мяса: для релиза нужны свои. Список "сырое = жареное" - plugins\gwd_campfire_cooking\recipes.ltx.
+
+[gwd_cc_flesh_meat]:mutant_part_flesh_meat
+inv_name       = st_gwd_cc_cooked_flesh_name
+inv_name_short = st_gwd_cc_cooked_flesh_name
+description    = st_gwd_cc_cooked_flesh_descr
+cost           = 33
+eat_satiety    = 0.60
+eat_radiation  = 0.052
+eat_health     = 0.03
+eat_alcohol    = 0
+
+[gwd_cc_boar_meat]:mutant_part_boar_chop
+inv_name       = st_gwd_cc_cooked_boar_name
+inv_name_short = st_gwd_cc_cooked_boar_name
+description    = st_gwd_cc_cooked_boar_descr
+cost           = 82
+eat_satiety    = 0.696
+eat_radiation  = 0.055
+eat_health     = 0.04
+eat_alcohol    = 0
+
+[gwd_cc_dog_meat]:mutant_part_dog_meat
+inv_name       = st_gwd_cc_cooked_dog_name
+inv_name_short = st_gwd_cc_cooked_dog_name
+description    = st_gwd_cc_cooked_dog_descr
+cost           = 50
+eat_satiety    = 0.204
+eat_radiation  = 0.018
+eat_health     = 0.03
+eat_alcohol    = 0
+
+[gwd_cc_psevdodog_meat]:mutant_part_psevdodog_meat
+inv_name       = st_gwd_cc_cooked_psevdodog_name
+inv_name_short = st_gwd_cc_cooked_psevdodog_name
+description    = st_gwd_cc_cooked_psevdodog_descr
+cost           = 66
+eat_satiety    = 0.276
+eat_radiation  = 0.024
+eat_health     = 0.03
+eat_alcohol    = 0
+
+[gwd_cc_krovosos_meat]:mutant_part_krovosos_meat
+inv_name       = st_gwd_cc_cooked_krovosos_name
+inv_name_short = st_gwd_cc_cooked_krovosos_name
+description    = st_gwd_cc_cooked_krovosos_descr
+cost           = 82
+eat_satiety    = 0.893
+eat_radiation  = 0.048
+eat_health     = 0.05
+eat_alcohol    = 0
+
+[gwd_cc_chimera_meat]:mutant_part_chimera_meat
+inv_name       = st_gwd_cc_cooked_chimera_name
+inv_name_short = st_gwd_cc_cooked_chimera_name
+description    = st_gwd_cc_cooked_chimera_descr
+cost           = 330
+eat_satiety    = 0.99
+eat_radiation  = 0.06
+eat_health     = 0.08
+eat_alcohol    = 0
+
+[gwd_cc_tushkano_meat]:mutant_part_tushkano_meat
+inv_name       = st_gwd_cc_cooked_tushkano_name
+inv_name_short = st_gwd_cc_cooked_tushkano_name
+description    = st_gwd_cc_cooked_tushkano_descr
+cost           = 50
+eat_satiety    = 0.132
+eat_radiation  = 0.011
+eat_health     = 0.03
+eat_alcohol    = 0

@@ -1,0 +1,367 @@
+-- gwd_campfire_cooking_fire - the portable campfire of the gwd_campfire_cooking addon: placement, light / put out /
+-- pack up, burning out, the save records and the binder of the campfire zone.
+--
+-- The campfire is a zone of the base class Z_CFIRE (the section gwd_cc_campfire_zone is a child of the base [campfire],
+-- see mod_system_gwd_campfire_cooking.ltx) made by alife():create at the player. The zone has no model: the fire is its
+-- particles and light. The addon does NOT depend on gwd_base_building (it has its own zone section and binder, built on
+-- the same pattern).
+--
+-- Why a binder of its own. bind_campfire.campfire_binder.net_spawn puts out every campfire that is not in
+-- m_data.campfire_states at the load of a save, and a zone made in the game has no name "<smart>_campfire_<n>". So the
+-- binder here (a child of the base one):
+--   * puts the zone into db.campfire_table_by_smart_names under NO_SMART_KEY: bind_campfire.save_state (it goes over all
+--     the keys) writes it into m_data.campfire_states while it burns, so it stays lit across a save - and no NPC scheme
+--     and no smart_terrain pass touches it, because no smart has this name;
+--   * keeps its own record (addons.state, see gwd_campfire_cooking_common.data) and lights the zone again from it, so
+--     the fire does not depend on the base marshal state alone.
+--
+-- Save mode "save at a campfire" (character_creation, enable_campfire_mode): the portable campfires do NOT count as a
+-- place to save. The base decides it in level_input.action_quick_save and ui_main_menu by the flag _G.ALLOW_SAVING, which
+-- nothing in this branch sets (checked: scripts, gamedata and the engine sources), and this addon never sets it or reads
+-- it, so a portable campfire can not give the right to save. The zone is also marked here (binder.gwd_cc_portable = true,
+-- section prefix gwd_cc_): if the base starts to grant saving near a burning Z_CFIRE, it must skip such campfires.
+
+local common = gwd_campfire_cooking_common
+
+-- The campfire is put this far in front of the player (m)
+local PLACE_DISTANCE = 1.8
+-- No other campfire closer than this (m) to the new one
+local MIN_FIRE_GAP = 5
+-- Radius of the sphere shape of the zone (m): a zone made by alife():create has no shape
+local ZONE_RADIUS = 0.4
+-- The ground at the place may differ from the player's height by this much (m): not a wall, not a cliff
+local MAX_GROUND_DELTA = 1.5
+-- A campfire checks its record this often (real ms)
+local UPDATE_PERIOD_MS = 3000
+-- The ids reserved for the new objects: the game refuses new zones when almost all ids are taken
+local MIN_FREE_IDS = 1500
+
+------------------------------------------------------------------------------------------------------------------------
+-- Records
+------------------------------------------------------------------------------------------------------------------------
+
+local function now_table()
+  return utils.CTime_to_table(game.get_game_time())
+end
+
+-- The record table {[zone id] = record} or nil
+local function records()
+  local d = common.data()
+  return d and d.fires or nil
+end
+
+-- Game seconds since the time table t
+local function age_sec(t)
+  return game.get_game_time():diffSec(utils.CTime_from_table(t))
+end
+
+-- Has the campfire burned out: it was lit more than burn_minutes ago (0 - never)
+local function burn_expired(rec)
+  local minutes = common.opt("burn_minutes")
+  if minutes <= 0 or not rec.lit_t then
+    return false
+  end
+  return age_sec(rec.lit_t) > minutes * 60
+end
+
+-- Is the campfire too old: it goes away for good
+local function too_old(rec)
+  return rec.t == nil or age_sec(rec.t) > common.MAX_FIRE_AGE_SEC
+end
+
+-- Drops the oldest records over the limit
+local function prune_records(fires)
+  local count = 0
+  for _ in pairs(fires) do
+    count = count + 1
+  end
+  while count > common.MAX_RECORDS do
+    local oldest_id, oldest_age
+    for id, rec in pairs(fires) do
+      local a = rec.t and age_sec(rec.t) or math.huge
+      if oldest_age == nil or a > oldest_age then
+        oldest_id, oldest_age = id, a
+      end
+    end
+    if oldest_id == nil then
+      return
+    end
+    fires[oldest_id] = nil
+    count = count - 1
+  end
+end
+
+-- The zone of the id goes from the world and its record from the save
+local function remove_fire(id)
+  local fires = records()
+  if fires then
+    fires[id] = nil
+  end
+  local se = alife():object(id)
+  if se and se:section_name() == common.ZONE_SECTION then
+    alife_release(se)
+  end
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Campfires near the player
+------------------------------------------------------------------------------------------------------------------------
+
+-- The binders of the portable campfires that are online now: {[zone id] = binder}
+local function own_binders()
+  return db.campfire_table_by_smart_names[common.NO_SMART_KEY] or {}
+end
+
+-- The nearest portable campfire of the addon within radius (m) of the player: binder, id. Or nil
+function nearest_own(radius)
+  local actor = db.actor
+  if not actor then
+    return nil
+  end
+  local apos = actor:position()
+  local best, best_id, best_d
+  for id, b in pairs(own_binders()) do
+    if b.object and b.campfire then
+      local dist = b.object:position():distance_to(apos)
+      if dist <= radius and (best_d == nil or dist < best_d) then
+        best, best_id, best_d = b, id, dist
+      end
+    end
+  end
+  return best, best_id
+end
+
+-- Is there a BURNING campfire within radius (m) of the player: any campfire of the game (the campfires of the camps and
+-- of gwd_base_building too), not only the portable ones. Returns its binder or nil
+function burning_near(radius)
+  local actor = db.actor
+  if not actor then
+    return nil
+  end
+  local apos = actor:position()
+  for _, t in pairs(db.campfire_table_by_smart_names) do
+    for _, b in pairs(t) do
+      if b.object and b.campfire and b.campfire:is_on() and b.object:position():distance_to(apos) <= radius then
+        return b
+      end
+    end
+  end
+  return nil
+end
+
+-- Is any campfire (online) closer than MIN_FIRE_GAP to the point
+local function fire_too_close(pos)
+  for _, t in pairs(db.campfire_table_by_smart_names) do
+    for _, b in pairs(t) do
+      if b.object and b.object:position():distance_to(pos) < MIN_FIRE_GAP then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Placing, light, put out, pack up
+------------------------------------------------------------------------------------------------------------------------
+
+-- Puts a lit campfire in front of the player. Returns true, or false and the id of a string with the reason
+function place()
+  local actor = db.actor
+  local fires = records()
+  if not (actor and fires) then
+    return false, "st_gwd_cc_msg_cant_place"
+  end
+
+  local lname = level.name()
+  local count = 0
+  for _, rec in pairs(fires) do
+    if rec.lvl == lname then
+      count = count + 1
+    end
+  end
+  if count >= common.opt("max_fires") then
+    return false, "st_gwd_cc_msg_limit"
+  end
+  if not alife():has_enough_ids(MIN_FREE_IDS) then
+    return false, "st_gwd_cc_msg_cant_place"
+  end
+
+  local apos = actor:position()
+  local dir = actor:direction()
+  local pos = vector():set(apos.x + dir.x * PLACE_DISTANCE, apos.y, apos.z + dir.z * PLACE_DISTANCE)
+  local lvid = level.vertex_id(pos)
+  if lvid >= MAX_U32_TYPE_SIZE then
+    return false, "st_gwd_cc_msg_cant_place"
+  end
+  local vpos = level.vertex_position(lvid)
+  if math.abs(vpos.y - apos.y) > MAX_GROUND_DELTA then
+    return false, "st_gwd_cc_msg_cant_place"
+  end
+  pos.y = vpos.y
+  if fire_too_close(pos) then
+    return false, "st_gwd_cc_msg_too_close"
+  end
+
+  local se = alife():create(common.ZONE_SECTION, pos, lvid, actor:game_vertex_id())
+  if not se then
+    return false, "st_gwd_cc_msg_cant_place"
+  end
+  local zd = stpk_utils.get_anom_zone_data(se)
+  if zd then
+    zd.shapes = {{shtype = 0, offset = vector():set(0, 0, 0), radius = ZONE_RADIUS}}
+    stpk_utils.set_anom_zone_data(zd, se)
+  end
+
+  -- The record is lit: the binder lights the zone as soon as it comes online
+  local now = now_table()
+  fires[se.id] = {t = now, lit = true, lit_t = now, lvl = lname}
+  prune_records(fires)
+  common.log("campfire zone %s placed on %s", tostring(se.id), lname)
+  return true
+end
+
+-- Light (lit = true) or put out (false) the campfire of the binder; the record follows
+function set_lit(id, binder, lit)
+  local fires = records()
+  local rec = fires and fires[id]
+  if not (rec and binder and binder.campfire) then
+    return false
+  end
+  if lit then
+    if not binder.campfire:is_on() then
+      binder.campfire:turn_on()
+    end
+    rec.lit = true
+    rec.lit_t = now_table()
+  else
+    if binder.campfire:is_on() then
+      binder.campfire:turn_off()
+    end
+    rec.lit = false
+  end
+  return true
+end
+
+-- The campfire goes (the kit is given back by the caller)
+function pack_up(id)
+  remove_fire(id)
+  common.log("campfire zone %s packed up", tostring(id))
+end
+
+-- Called when a level is loaded (actor_on_first_update): drops the records whose zone is gone and removes the zones that
+-- are too old, also the ones on other levels or offline (the alife object lives while the zone is offline)
+function sweep()
+  local fires = records()
+  if not fires then
+    return
+  end
+  local gone = {}
+  for id, rec in pairs(fires) do
+    local se = alife():object(id)
+    if not (se and se:section_name() == common.ZONE_SECTION) then
+      gone[#gone + 1] = {id = id, release = false}
+    elseif too_old(rec) then
+      gone[#gone + 1] = {id = id, release = true}
+    end
+  end
+  for _, g in ipairs(gone) do
+    common.log("sweep: record %s dropped (release: %s)", tostring(g.id), tostring(g.release))
+    remove_fire(g.id)
+  end
+end
+
+-- The campfires of the addon that are in the save now (for the console / diagnostics)
+function count()
+  local n = 0
+  local fires = records()
+  if fires then
+    for _ in pairs(fires) do
+      n = n + 1
+    end
+  end
+  return n
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The binder of the campfire zone (script_binding of gwd_cc_campfire_zone)
+------------------------------------------------------------------------------------------------------------------------
+
+class "campfire_zone_binder"(bind_campfire.campfire_binder)
+
+function campfire_zone_binder:__init(obj)
+  super(obj)
+  self.next_check_tg = 0
+  -- A marker for the base: this campfire must never count as a place to save in the save mode "save at a campfire"
+  self.gwd_cc_portable = true
+end
+
+function campfire_zone_binder:net_spawn(se_obj)
+  if not bind_campfire.campfire_binder.net_spawn(self, se_obj) then
+    return false
+  end
+  local id = self.object:id()
+  local t = db.campfire_table_by_smart_names[common.NO_SMART_KEY]
+  if not t then
+    t = {}
+    db.campfire_table_by_smart_names[common.NO_SMART_KEY] = t
+  end
+  t[id] = self
+
+  -- A campfire that has burned out while the zone was offline must not come back lit from m_data.campfire_states.
+  -- The save data may not be loaded yet at this moment: then update() does the same a bit later
+  local fires = records()
+  local rec = fires and fires[id]
+  if rec and rec.lit and burn_expired(rec) then
+    if self.campfire and self.campfire:is_on() then
+      self.campfire:turn_off()
+    end
+    rec.lit = false
+  end
+  return true
+end
+
+function campfire_zone_binder:net_destroy(se_obj)
+  local t = db.campfire_table_by_smart_names[common.NO_SMART_KEY]
+  if t then
+    t[self.object:id()] = nil
+  end
+  bind_campfire.campfire_binder.net_destroy(self, se_obj)
+end
+
+function campfire_zone_binder:update(delta)
+  bind_campfire.campfire_binder.update(self, delta)
+  local tg = time_global()
+  if tg < self.next_check_tg then
+    return
+  end
+  self.next_check_tg = tg + UPDATE_PERIOD_MS
+
+  local id = self.object:id()
+  local fires = records()
+  local rec = fires and fires[id]
+  if not rec then
+    return
+  end
+  if too_old(rec) then
+    remove_fire(id)
+    return
+  end
+  if not self.campfire then
+    return
+  end
+  if rec.lit then
+    if burn_expired(rec) then
+      -- burned out
+      self.campfire:turn_off()
+      rec.lit = false
+    elseif not self.campfire:is_on() then
+      -- lit in the record, off in the world: the load of a save put it out - light it again
+      self.campfire:turn_on()
+    end
+  end
+end
+
+function bind_zone(obj)
+  obj:bind_object(campfire_zone_binder(obj))
+end

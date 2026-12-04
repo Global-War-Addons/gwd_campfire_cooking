@@ -1,0 +1,25 @@
+; Манифест аддона. Тот же файл кладётся в корень пакета (zip) каждой версии.
+; Формат и поля: wiki/doc/plugins/manifest.md. Комментарий - от ";" или "//" до конца строки.
+; План аддона: plans/addons_gwd_wave/spec.md (подраздел А14, папка воркспейса plans).
+;
+; gwd_campfire_cooking - переносной набор «костёр» (поставить, зажечь, потушить, забрать) и жарка мяса мутантов у
+; горящего костра: жареное мясо сытнее и почти не облучает. Переносные костры НЕ дают права сохраняться в режиме
+; «сохранение у костра». Аддон независим от gwd_base_building: свой костёр, свой биндер. Файлы базы не заменяет.
+
+[addon]
+id       = gwd_campfire_cooking   ; = имя репо: a-z 0-9 _, до 64 символов; префикс gwd_ - аддоны команды
+version  = 0.1.0                  ; MAJOR.MINOR.PATCH; релиз этой версии - тег v0.1.0
+type     = script                 ; content | graphics | audio | script | ui | localization | library | location
+api_min  = 0.1.0                  ; версия API аддонов, под которую написан КОД аддона
+game     = Global-War-Dev         ; релизы игры, для которых аддон: лаунчер ставит его только туда
+; depends      =                  ; зависимостей нет (gwd_base_building не нужен)
+; load_after   =
+
+; Опасные возможности Lua-кода. Аддону они не нужны.
+[capabilities]
+; fs_write
+; ffi
+; os_exec
+
+[lua]                             ; Lua-часть, которую движок запускает сам
+entry = gwd_campfire_cooking_main ; gamedata\scripts\gwd_campfire_cooking_main.script: on_load(ctx), on_game_start(), on_unload(ctx)

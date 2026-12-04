@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Strings of the gwd_campfire_cooking addon (English). The same ids must exist in text\rus\: there is no fallback to another language.
+  Option captions - ui_mm_<option id>, hints - ui_mm_<option id>_hint, the tab caption - ui_mm_gwd_campfire_cooking.
+-->
+<string_table>
+    <string id="ui_mm_gwd_campfire_cooking">
+        <text>Campfires and roasting</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_enabled">
+        <text>Campfires and roasting</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_enabled_hint">
+        <text>The portable campfire kit and roasting mutant meat by a burning campfire. Off: the kit does not set a campfire, the "Roast" line is not shown.</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_burn_minutes">
+        <text>Campfire burning, game minutes</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_burn_minutes_hint">
+        <text>How many game minutes a portable campfire burns after it is lit. 0 - it never goes out by itself. A game day after it was set the campfire goes away for good.</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_time_s">
+        <text>Roasting time per piece, s</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_time_s_hint">
+        <text>Real seconds per piece of meat; all the pieces of the chosen kind are roasted at once (a minute at most).</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_radius">
+        <text>Roasting radius, m</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_radius_hint">
+        <text>How close to a burning campfire you must stand to roast meat. Walk farther away and the roasting stops.</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_max_fires">
+        <text>Campfires per level</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_max_fires_hint">
+        <text>How many portable campfires may stand on one level at the same time.</text>
+    </string>
+    <string id="st_gwd_cc_notify_title">
+        <text>Campfire</text>
+    </string>
+    <string id="st_gwd_cc_kit_name">
+        <text>Kit: portable campfire</text>
+    </string>
+    <string id="st_gwd_cc_kit_descr">
+        <text>Brushwood, tinder and a stand. Use the kit in the inventory: a campfire is lit in front of you. The "Use" key next to the campfire puts it out and lights it; put it out and press again at once - the campfire is packed back into the kit. It burns for a limited time and goes away after a day. You can not save at it in the "save at a campfire" mode.</text>
+    </string>
+    <string id="st_gwd_cc_menu_roast">
+        <text>Roast</text>
+    </string>
+    <string id="st_gwd_cc_msg_placed">
+        <text>The campfire is lit. "Use" next to it puts it out, twice packs it up.</text>
+    </string>
+    <string id="st_gwd_cc_msg_cant_place">
+        <text>You can not set a campfire here.</text>
+    </string>
+    <string id="st_gwd_cc_msg_too_close">
+        <text>There is a campfire close by already.</text>
+    </string>
+    <string id="st_gwd_cc_msg_limit">
+        <text>This level already has the most campfires.</text>
+    </string>
+    <string id="st_gwd_cc_msg_no_fire">
+        <text>A burning campfire is needed nearby.</text>
+    </string>
+    <string id="st_gwd_cc_msg_busy">
+        <text>You are roasting meat already.</text>
+    </string>
+    <string id="st_gwd_cc_msg_start">
+        <text>Roasting: %s, %d pcs.</text>
+    </string>
+    <string id="st_gwd_cc_msg_done">
+        <text>Done: %s, %d pcs.</text>
+    </string>
+    <string id="st_gwd_cc_msg_cancel">
+        <text>You walked away from the campfire, the roasting stopped.</text>
+    </string>
+    <string id="st_gwd_cc_msg_out">
+        <text>The campfire is put out.</text>
+    </string>
+    <string id="st_gwd_cc_msg_lit">
+        <text>The campfire is lit.</text>
+    </string>
+    <string id="st_gwd_cc_msg_packed">
+        <text>The campfire is packed into the kit.</text>
+    </string>
+    <string id="st_gwd_cc_cmd_give_help">
+        <text>Give the "portable campfire" kit (for tests).</text>
+    </string>
+    <string id="st_gwd_cc_cooked_flesh_name">
+        <text>Roasted flesh meat</text>
+    </string>
+    <string id="st_gwd_cc_cooked_flesh_descr">
+        <text>Flesh meat roasted on a fire. More filling than raw, several times less radiation, does not take health.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_boar_name">
+        <text>Roasted boar chop</text>
+    </string>
+    <string id="st_gwd_cc_cooked_boar_descr">
+        <text>A boar chop roasted on a fire. More filling than raw, several times less radiation, does not take health.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_dog_name">
+        <text>Roasted blind dog meat</text>
+    </string>
+    <string id="st_gwd_cc_cooked_dog_descr">
+        <text>Blind dog meat roasted on a fire. More filling than raw, several times less radiation, does not take health.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_psevdodog_name">
+        <text>Roasted pseudodog meat</text>
+    </string>
+    <string id="st_gwd_cc_cooked_psevdodog_descr">
+        <text>Pseudodog meat roasted on a fire. More filling than raw, several times less radiation, does not take health.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_krovosos_name">
+        <text>Roasted bloodsucker meat</text>
+    </string>
+    <string id="st_gwd_cc_cooked_krovosos_descr">
+        <text>Bloodsucker meat roasted on a fire. More filling than raw, several times less radiation, does not take health.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_chimera_name">
+        <text>Roasted chimera meat</text>
+    </string>
+    <string id="st_gwd_cc_cooked_chimera_descr">
+        <text>Chimera meat roasted on a fire. Very filling, several times less radiation than raw, does not take health.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_tushkano_name">
+        <text>Roasted tushkano</text>
+    </string>
+    <string id="st_gwd_cc_cooked_tushkano_descr">
+        <text>A tushkano roasted on a fire. More filling than raw, several times less radiation, does not take health.</text>
+    </string>
+</string_table>

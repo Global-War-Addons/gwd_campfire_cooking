@@ -1,0 +1,360 @@
+-- gwd_campfire_cooking_main - entry point of the gwd_campfire_cooking addon: "campfires and roasting meat".
+--
+-- What the player gets:
+--   * the kit "portable campfire" (gwd_cc_kit_campfire): use it from the inventory and a lit campfire stands in front of
+--     the player. At most max_fires campfires of the addon per level; it burns burn_minutes game minutes (0 - forever)
+--     and goes away for good a game day after it was placed;
+--   * the key "use" (kUSE) within 2.2 m of such a campfire and with nothing under the crosshair: a burning campfire is put
+--     out; an extinguished one is lit; "use" twice in a row (put out, then again within PACK_WINDOW_MS) packs the campfire
+--     up - the kit comes back;
+--   * the item menu line "Roast" on raw mutant meat in the inventory when a burning campfire (any campfire of the game,
+--     the camps too) is within cook_radius: all the pieces of that kind are roasted for cook_time_s seconds each (real
+--     time); roasted meat is a new item (gwd_cc_*, see recipes.ltx) that feeds more and irradiates much less.
+--
+-- Save mode "save at a campfire" (character_creation): the portable campfires do NOT give the right to save, see the
+-- header of gwd_campfire_cooking_fire. The addon patches no file of the base and does not depend on gwd_base_building.
+--
+-- Save: addons.state (records of the campfires, see gwd_campfire_cooking_common.data), time only as CTime tables.
+-- Logs: utils.debug, lines start with [addon:gwd_campfire_cooking].
+
+local common = gwd_campfire_cooking_common
+
+local NOTIFY_TYPE = common.ADDON_ID .. "_msg"
+local NOTIFY_DURATION_MS = 4000
+local MENU_ID = common.ADDON_ID .. "_roast"
+local COMMAND_GIVE = common.ADDON_ID .. "_give_kit"
+local TIMER_COOK = "cook"
+local RECIPES_INI = "plugins\\gwd_campfire_cooking\\recipes.ltx"
+
+-- The player reaches the campfire with "use" from this far (m)
+local USE_DISTANCE = 2.2
+-- Put out + "use" again inside this time (real ms) = pack the campfire up
+local PACK_WINDOW_MS = 900
+-- One roasting takes at most this many pieces and at most this many seconds (real time)
+local MAX_BATCH = 20
+local MAX_COOK_TIME_S = 60
+-- The roasting is cancelled when the player is farther than cook_radius + this (m)
+local COOK_LEAVE_MARGIN = 1.5
+
+-- Cooked recipes {raw section = cooked section}; read once from recipes.ltx
+local recipes_cache = nil
+-- The roasting going on: {raw = section, cooked = section, n = pieces} or nil (not saved on purpose)
+local cooking = nil
+-- The last campfire put out by "use": {id = zone id, tg = time_global()} or nil
+local last_put_out = nil
+local subscribed = false
+
+local log = common.log
+
+------------------------------------------------------------------------------------------------------------------------
+-- Messages
+------------------------------------------------------------------------------------------------------------------------
+
+-- text - an id of a string or a ready text
+local function say(text)
+  if type(addons.notify) ~= "function" then
+    return
+  end
+  addons.notify(NOTIFY_TYPE, {text = text})
+end
+
+local function say_fmt(string_id, ...)
+  say(string.format(game.translate_string(string_id), ...))
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Recipes
+------------------------------------------------------------------------------------------------------------------------
+
+local function recipes()
+  if recipes_cache then
+    return recipes_cache
+  end
+  recipes_cache = {}
+  local ini = ini_file(RECIPES_INI)
+  local sys = system_ini()
+  if ini:section_exist("recipes") then
+    for i = 0, ini:line_count("recipes") - 1 do
+      local _, raw, cooked = ini:r_line("recipes", i, "", "")
+      if sys:section_exist(raw) and sys:section_exist(cooked) then
+        recipes_cache[raw] = cooked
+      else
+        log("recipes.ltx: '%s = %s' skipped - a section does not exist", tostring(raw), tostring(cooked))
+      end
+    end
+  end
+  return recipes_cache
+end
+
+-- Ids of the items of the section in the inventory of the player
+local function item_ids(section)
+  local ids = {}
+  db.actor:iterate_inventory(function(owner, item)
+    if item:section() == section then
+      ids[#ids + 1] = item:id()
+    end
+  end, db.actor)
+  return ids
+end
+
+-- The text of the name of an item section
+local function item_name(section)
+  local id = system_ini():r_string_ex(section, "inv_name")
+  return id and game.translate_string(id) or section
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Roasting
+------------------------------------------------------------------------------------------------------------------------
+
+local function cook_radius()
+  return common.opt("cook_radius")
+end
+
+local function cancel_cooking(with_message)
+  if not cooking then
+    return
+  end
+  cooking = nil
+  addons.timer.stop(TIMER_COOK, {owner = common.ADDON_ID})
+  if with_message then
+    say("st_gwd_cc_msg_cancel")
+  end
+end
+
+-- The timer: the roasting is over. The raw meat goes away only now, so a load of a save mid-way costs nothing
+local function on_cook_done(name)
+  local c = cooking
+  cooking = nil
+  local actor = db.actor
+  if not (c and actor and common.enabled()) then
+    return
+  end
+  if not gwd_campfire_cooking_fire.burning_near(cook_radius() + COOK_LEAVE_MARGIN) then
+    say("st_gwd_cc_msg_no_fire")
+    return
+  end
+  local ids = item_ids(c.raw)
+  local n = math.min(#ids, c.n)
+  if n == 0 then
+    return
+  end
+  for i = 1, n do
+    local se = alife_object(ids[i])
+    if se then
+      alife_release(se)
+    end
+  end
+  -- id_parent 0: the new item appears in the inventory of the player
+  local pos = actor:position()
+  for _ = 1, n do
+    alife():create(c.cooked, pos, actor:level_vertex_id(), actor:game_vertex_id(), 0)
+  end
+  say_fmt("st_gwd_cc_msg_done", item_name(c.cooked), n)
+  log("roasted %d x %s", n, c.cooked)
+end
+
+local function start_cooking(ctx)
+  if cooking then
+    say("st_gwd_cc_msg_busy")
+    return
+  end
+  local cooked = recipes()[ctx.section]
+  if not cooked then
+    return
+  end
+  if not gwd_campfire_cooking_fire.burning_near(cook_radius()) then
+    say("st_gwd_cc_msg_no_fire")
+    return
+  end
+  local n = math.min(#item_ids(ctx.section), MAX_BATCH)
+  if n == 0 then
+    return
+  end
+  local seconds = math.min(common.opt("cook_time_s") * n, MAX_COOK_TIME_S)
+  cooking = {raw = ctx.section, cooked = cooked, n = n}
+  -- real time: the time of the player at the fire does not depend on the speed of the game time
+  if not addons.timer.start(TIMER_COOK, seconds, {real_time = true, owner = common.ADDON_ID}) then
+    cooking = nil
+    return
+  end
+  say_fmt("st_gwd_cc_msg_start", item_name(cooked), n)
+end
+
+-- Item menu line "Roast"
+local function roast_condition(ctx)
+  if not (common.enabled() and ctx.side == "actor" and recipes()[ctx.section]) then
+    return false
+  end
+  return gwd_campfire_cooking_fire.burning_near(cook_radius()) ~= nil
+end
+
+-- actor_on_update_slow (once a second): the roasting stops when the player walks away from the fire
+local function on_update_slow()
+  if cooking and not gwd_campfire_cooking_fire.burning_near(cook_radius() + COOK_LEAVE_MARGIN) then
+    cancel_cooking(true)
+  end
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The kit and the keys
+------------------------------------------------------------------------------------------------------------------------
+
+-- Time event: the placing runs after the use of the item is over (the kit is released out of the use callback)
+local function place_event(item_id)
+  local ok, reason = gwd_campfire_cooking_fire.place()
+  if ok then
+    local se = alife_object(item_id)
+    if se then
+      alife_release(se)
+    end
+    say("st_gwd_cc_msg_placed")
+  else
+    say(reason or "st_gwd_cc_msg_cant_place")
+  end
+  return true
+end
+
+-- on_before_item_use (owner, item, flags): the kit is not "eaten" (flags.ret_value = false), the campfire is placed
+local function on_before_item_use(owner, item, flags)
+  if not (owner and item and db.actor and owner:id() == db.actor:id()) then
+    return
+  end
+  if item:section() ~= common.KIT_SECTION then
+    return
+  end
+  if type(flags) == "table" then
+    flags.ret_value = false
+  end
+  if not common.enabled() then
+    return
+  end
+  CreateTimeEvent(common.ADDON_ID, "place", 0, place_event, item:id())
+end
+
+local function give_kit(pos_actor)
+  local actor = pos_actor or db.actor
+  if not actor then
+    return false
+  end
+  alife():create(common.KIT_SECTION, actor:position(), actor:level_vertex_id(), actor:game_vertex_id(), 0)
+  return true
+end
+
+-- level_input_on_key_press (dik, bind, flags): "use" near a campfire of the addon
+local function on_level_key(dik, bind, flags)
+  if bind ~= key_bindings.kUSE or not common.enabled() then
+    return
+  end
+  local actor = db.actor
+  if not (actor and actor:alive()) then
+    return
+  end
+  -- Something under the crosshair (an NPC, an item, a box): the key is theirs
+  if level.get_target_obj and level.get_target_obj() then
+    return
+  end
+  local binder, id = gwd_campfire_cooking_fire.nearest_own(USE_DISTANCE)
+  if not binder then
+    return
+  end
+  local tg = time_global()
+  if binder.campfire:is_on() then
+    gwd_campfire_cooking_fire.set_lit(id, binder, false)
+    last_put_out = {id = id, tg = tg}
+    say("st_gwd_cc_msg_out")
+  elseif last_put_out and last_put_out.id == id and tg - last_put_out.tg < PACK_WINDOW_MS then
+    last_put_out = nil
+    gwd_campfire_cooking_fire.pack_up(id)
+    give_kit(actor)
+    say("st_gwd_cc_msg_packed")
+  else
+    gwd_campfire_cooking_fire.set_lit(id, binder, true)
+    say("st_gwd_cc_msg_lit")
+  end
+end
+
+-- actor_on_first_update: after every load of a game or a level
+local function on_first_update()
+  gwd_campfire_cooking_fire.sweep()
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Registration
+------------------------------------------------------------------------------------------------------------------------
+
+-- on_load runs in every Lua state (main menu included): only registrations here, no game yet
+function on_load(ctx)
+  log("on_load: version %s", ctx.version)
+
+  common.set_state(addons.state(ctx.id, {
+    version = 1,
+    default = function()
+      return {fires = {}}
+    end
+  }))
+
+  addons.options.register_tab({id = common.OPT_TAB, order = common.OPT_TAB_ORDER})
+  local id = function(name)
+    return common.ADDON_ID .. "_" .. name
+  end
+  local O = common.OPT
+  addons.options.register(common.OPT_TAB, {id = id("enabled"), typ = "check", default = O.enabled.default})
+  for _, name in ipairs({"burn_minutes", "cook_time_s", "cook_radius", "max_fires"}) do
+    addons.options.register(common.OPT_TAB, {
+      id = id(name), typ = "track", default = O[name].default, min = O[name].min, max = O[name].max
+    })
+  end
+
+  addons.register_notification({
+    id = NOTIFY_TYPE, title = "st_gwd_cc_notify_title", accent = "default", duration = NOTIFY_DURATION_MS
+  })
+
+  -- the timer handler is set here: see addons.timer in the API
+  addons.timer.on(TIMER_COOK, on_cook_done)
+
+  addons.register_item_menu({
+    id = MENU_ID,
+    text = "st_gwd_cc_menu_roast",
+    modes = {"inventory"},
+    side = "actor",
+    condition = roast_condition,
+    action = start_cooking
+  })
+
+  -- A console command to get the kit for a test: gwd_campfire_cooking_give_kit
+  addons.register_command(COMMAND_GIVE, function()
+    if not give_kit() then
+      log("%s: no game", COMMAND_GIVE)
+    end
+  end, "st_gwd_cc_cmd_give_help")
+end
+
+-- The engine calls it at the start or the load of a game, before load_state
+function on_game_start()
+  cooking = nil
+  last_put_out = nil
+  RegisterScriptCallback("on_before_item_use", on_before_item_use)
+  RegisterScriptCallback("level_input_on_key_press", on_level_key)
+  RegisterScriptCallback("actor_on_update_slow", on_update_slow, 1000)
+  RegisterScriptCallback("actor_on_first_update", on_first_update)
+  subscribed = true
+end
+
+-- End of the Lua state or addon_reload: take back everything the addon has put (the save data is already taken by the
+-- base; the campfire zones stay in the save, see the README)
+function on_unload(ctx)
+  if subscribed then
+    UnregisterScriptCallback("on_before_item_use", on_before_item_use)
+    UnregisterScriptCallback("level_input_on_key_press", on_level_key)
+    UnregisterScriptCallback("actor_on_update_slow", on_update_slow)
+    UnregisterScriptCallback("actor_on_first_update", on_first_update)
+    subscribed = false
+  end
+  RemoveTimeEvent(common.ADDON_ID, "place")
+  addons.unregister_item_menu(MENU_ID)
+  addons.unregister_command(COMMAND_GIVE)
+  cancel_cooking(false)
+  recipes_cache = nil
+  last_put_out = nil
+end

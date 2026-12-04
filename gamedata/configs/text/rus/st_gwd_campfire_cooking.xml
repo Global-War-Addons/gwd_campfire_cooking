@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Строки аддона gwd_campfire_cooking (русский). Те же id должны быть в text\eng\: отката на другой язык нет.
+  Подписи опций - ui_mm_<id опции>, подсказки - ui_mm_<id опции>_hint, подпись вкладки - ui_mm_gwd_campfire_cooking.
+-->
+<string_table>
+    <string id="ui_mm_gwd_campfire_cooking">
+        <text>Костры и жарка мяса</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_enabled">
+        <text>Костры и жарка мяса</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_enabled_hint">
+        <text>Переносной набор «костёр» и жарка мяса мутантов у горящего костра. Выключено: набор не ставит костёр, пункт «Пожарить» не показывается.</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_burn_minutes">
+        <text>Горение костра, игровых минут</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_burn_minutes_hint">
+        <text>Сколько игровых минут горит переносной костёр после розжига. 0 — не гаснет сам. Через сутки после установки костёр исчезает насовсем.</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_time_s">
+        <text>Время жарки куска, с</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_time_s_hint">
+        <text>Реальных секунд на один кусок мяса; жарятся все куски выбранного вида сразу (не дольше минуты).</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_radius">
+        <text>Радиус жарки, м</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_cook_radius_hint">
+        <text>Как близко нужно стоять к горящему костру, чтобы пожарить мясо. Отойдёте дальше — жарка прервётся.</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_max_fires">
+        <text>Костров на локации</text>
+    </string>
+    <string id="ui_mm_gwd_campfire_cooking_max_fires_hint">
+        <text>Сколько переносных костров может стоять на одной локации одновременно.</text>
+    </string>
+    <string id="st_gwd_cc_notify_title">
+        <text>Костёр</text>
+    </string>
+    <string id="st_gwd_cc_kit_name">
+        <text>Набор: переносной костёр</text>
+    </string>
+    <string id="st_gwd_cc_kit_descr">
+        <text>Хворост, трут и подставка. Используйте набор в инвентаре: перед вами загорится костёр. Клавиша «Использовать» рядом с костром гасит и зажигает его; погасили и сразу нажали ещё раз — костёр собирается обратно в набор. Костёр горит ограниченное время и через сутки исчезает. Сохраняться у него в режиме «сохранение у костра» нельзя.</text>
+    </string>
+    <string id="st_gwd_cc_menu_roast">
+        <text>Пожарить</text>
+    </string>
+    <string id="st_gwd_cc_msg_placed">
+        <text>Костёр разожжён. «Использовать» рядом — потушить, дважды — собрать.</text>
+    </string>
+    <string id="st_gwd_cc_msg_cant_place">
+        <text>Здесь костёр не поставить.</text>
+    </string>
+    <string id="st_gwd_cc_msg_too_close">
+        <text>Рядом уже есть костёр.</text>
+    </string>
+    <string id="st_gwd_cc_msg_limit">
+        <text>На этой локации уже стоит максимум костров.</text>
+    </string>
+    <string id="st_gwd_cc_msg_no_fire">
+        <text>Нужен горящий костёр рядом.</text>
+    </string>
+    <string id="st_gwd_cc_msg_busy">
+        <text>Вы уже жарите мясо.</text>
+    </string>
+    <string id="st_gwd_cc_msg_start">
+        <text>Жарится: %s, %d шт.</text>
+    </string>
+    <string id="st_gwd_cc_msg_done">
+        <text>Готово: %s, %d шт.</text>
+    </string>
+    <string id="st_gwd_cc_msg_cancel">
+        <text>Вы отошли от костра, жарка прервана.</text>
+    </string>
+    <string id="st_gwd_cc_msg_out">
+        <text>Костёр потушен.</text>
+    </string>
+    <string id="st_gwd_cc_msg_lit">
+        <text>Костёр зажжён.</text>
+    </string>
+    <string id="st_gwd_cc_msg_packed">
+        <text>Костёр собран в набор.</text>
+    </string>
+    <string id="st_gwd_cc_cmd_give_help">
+        <text>Выдать набор «переносной костёр» (для проверки).</text>
+    </string>
+    <string id="st_gwd_cc_cooked_flesh_name">
+        <text>Жареное мясо плоти</text>
+    </string>
+    <string id="st_gwd_cc_cooked_flesh_descr">
+        <text>Мясо плоти, прожаренное на огне. Сытнее сырого, радиации в разы меньше, здоровье не отнимает.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_boar_name">
+        <text>Жареная вырезка кабана</text>
+    </string>
+    <string id="st_gwd_cc_cooked_boar_descr">
+        <text>Вырезка кабана, прожаренная на огне. Сытнее сырой, радиации в разы меньше, здоровье не отнимает.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_dog_name">
+        <text>Жареное мясо слепой собаки</text>
+    </string>
+    <string id="st_gwd_cc_cooked_dog_descr">
+        <text>Мясо слепой собаки, прожаренное на огне. Сытнее сырого, радиации в разы меньше, здоровье не отнимает.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_psevdodog_name">
+        <text>Жареное мясо псевдособаки</text>
+    </string>
+    <string id="st_gwd_cc_cooked_psevdodog_descr">
+        <text>Мясо псевдособаки, прожаренное на огне. Сытнее сырого, радиации в разы меньше, здоровье не отнимает.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_krovosos_name">
+        <text>Жареное мясо кровососа</text>
+    </string>
+    <string id="st_gwd_cc_cooked_krovosos_descr">
+        <text>Мясо кровососа, прожаренное на огне. Сытнее сырого, радиации в разы меньше, здоровье не отнимает.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_chimera_name">
+        <text>Жареное мясо химеры</text>
+    </string>
+    <string id="st_gwd_cc_cooked_chimera_descr">
+        <text>Мясо химеры, прожаренное на огне. Очень сытное, радиации в разы меньше, чем в сыром, здоровье не отнимает.</text>
+    </string>
+    <string id="st_gwd_cc_cooked_tushkano_name">
+        <text>Жареный тушкан</text>
+    </string>
+    <string id="st_gwd_cc_cooked_tushkano_descr">
+        <text>Тушканчик, прожаренный на огне. Сытнее сырого, радиации в разы меньше, здоровье не отнимает.</text>
+    </string>
+</string_table>

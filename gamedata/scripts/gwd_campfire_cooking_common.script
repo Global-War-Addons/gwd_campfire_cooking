@@ -1,0 +1,62 @@
+-- gwd_campfire_cooking_common - shared constants, options and save data of the gwd_campfire_cooking addon.
+--
+-- Kept apart from the entry module so that the binder module (loaded by the engine when a campfire zone spawns) and the
+-- entry module can both read the options without requiring each other at load time.
+
+ADDON_ID = "gwd_campfire_cooking"
+
+-- Section of the campfire zone (a child of the base [campfire], see mod_system_gwd_campfire_cooking.ltx) and of the kit
+ZONE_SECTION = "gwd_cc_campfire_zone"
+KIT_SECTION = "gwd_cc_kit_campfire"
+
+-- Key of db.campfire_table_by_smart_names for the campfires of the addon. No smart has such a name, so no NPC scheme
+-- (axr_turn_on_campfire, xr_campfire_point) and no smart_terrain "turn the campfires off" pass ever touches them, but
+-- bind_campfire.save_state (it goes over all the keys) still keeps them burning across a save
+NO_SMART_KEY = "gwd_cc_no_smart"
+
+-- Options tab: caption is the string ui_mm_<id of the tab> (st_gwd_campfire_cooking.xml); values live in axr_options.ltx
+OPT_TAB = "gwd_campfire_cooking"
+OPT_TAB_ORDER = 980
+
+-- Defaults, borders and ids of the options (id of the option = <addon id>_<name>)
+OPT = {
+  enabled = {default = true},
+  burn_minutes = {default = 120, min = 0, max = 480}, -- game minutes; 0 - never burns out
+  cook_time_s = {default = 8, min = 2, max = 30}, -- real seconds per piece of meat
+  cook_radius = {default = 3, min = 2, max = 8}, -- m from a burning campfire
+  max_fires = {default = 2, min = 1, max = 5} -- portable campfires of the addon per level
+}
+
+-- A portable campfire goes away for good this long after it was placed (game seconds)
+MAX_FIRE_AGE_SEC = 24 * 3600
+-- The save keeps at most this many records of campfires (the oldest are dropped first)
+MAX_RECORDS = 40
+
+local st = nil -- addons.state object: one for the whole Lua state
+
+function log(fmt, ...)
+  utils.debug("[addon:" .. ADDON_ID .. "] " .. fmt, ...)
+end
+
+function opt(name)
+  local def = OPT[name]
+  local v = addons.options.get(OPT_TAB .. ":" .. ADDON_ID .. "_" .. name)
+  if v == nil then
+    return def.default
+  end
+  return v
+end
+
+function enabled()
+  return opt("enabled") and true or false
+end
+
+function set_state(obj)
+  st = obj
+end
+
+-- The table of the saved data {fires = {[zone id] = record}} or nil before the state exists
+-- record = {t = CTime table of the placement, lit = bool, lit_t = CTime table of the last ignition, lvl = level name}
+function data()
+  return st and st:data() or nil
+end
