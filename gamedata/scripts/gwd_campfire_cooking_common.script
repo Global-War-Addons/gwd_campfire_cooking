@@ -6,8 +6,8 @@
 ADDON_ID = "gwd_campfire_cooking"
 
 -- Section of the campfire zone (a child of the base [campfire], see mod_system_gwd_campfire_cooking.ltx) and of the kit
-ZONE_SECTION = "gwd_cc_campfire_zone"
-KIT_SECTION = "gwd_cc_kit_campfire"
+ZONE_SECTION = "gwd_campfire_cooking_campfire_zone"
+KIT_SECTION = "gwd_campfire_cooking_kit_campfire"
 
 -- Key of db.campfire_table_by_smart_names for the campfires of the addon. No smart has such a name, so no NPC scheme
 -- (axr_turn_on_campfire, xr_campfire_point) and no smart_terrain "turn the campfires off" pass ever touches them, but
