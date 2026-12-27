@@ -1,7 +1,7 @@
 -- gwd_campfire_cooking_fire - the portable campfire of the gwd_campfire_cooking addon: placement, light / put out /
 -- pack up, burning out, the save records and the binder of the campfire zone.
 --
--- The campfire is a zone of the base class Z_CFIRE (the section gwd_cc_campfire_zone is a child of the base [campfire],
+-- The campfire is a zone of the base class Z_CFIRE (the section gwd_campfire_cooking_campfire_zone is a child of the base [campfire],
 -- see mod_system_gwd_campfire_cooking.ltx) made by alife():create at the player. The zone has no model: the fire is its
 -- particles and light. The addon does NOT depend on gwd_base_building (it has its own zone section and binder, built on
 -- the same pattern).
@@ -19,7 +19,7 @@
 -- place to save. The base decides it in level_input.action_quick_save and ui_main_menu by the flag _G.ALLOW_SAVING, which
 -- nothing in this branch sets (checked: scripts, gamedata and the engine sources), and this addon never sets it or reads
 -- it, so a portable campfire can not give the right to save. The zone is also marked here (binder.gwd_cc_portable = true,
--- section prefix gwd_cc_): if the base starts to grant saving near a burning Z_CFIRE, it must skip such campfires.
+-- section prefix gwd_campfire_cooking_): if the base starts to grant saving near a burning Z_CFIRE, it must skip such campfires.
 
 local common = gwd_campfire_cooking_common
 
@@ -284,7 +284,7 @@ function count()
 end
 
 ------------------------------------------------------------------------------------------------------------------------
--- The binder of the campfire zone (script_binding of gwd_cc_campfire_zone)
+-- The binder of the campfire zone (script_binding of gwd_campfire_cooking_campfire_zone)
 ------------------------------------------------------------------------------------------------------------------------
 
 class "campfire_zone_binder"(bind_campfire.campfire_binder)

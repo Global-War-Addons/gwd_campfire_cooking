@@ -1,7 +1,7 @@
 -- gwd_campfire_cooking_main - entry point of the gwd_campfire_cooking addon: "campfires and roasting meat".
 --
 -- What the player gets:
---   * the kit "portable campfire" (gwd_cc_kit_campfire): use it from the inventory and a lit campfire stands in front of
+--   * the kit "portable campfire" (gwd_campfire_cooking_kit_campfire): use it from the inventory and a lit campfire stands in front of
 --     the player. At most max_fires campfires of the addon per level; it burns burn_minutes game minutes (0 - forever)
 --     and goes away for good a game day after it was placed;
 --   * the key "use" (kUSE) within 2.2 m of such a campfire and with nothing under the crosshair: a burning campfire is put
@@ -9,7 +9,7 @@
 --     up - the kit comes back;
 --   * the item menu line "Roast" on raw mutant meat in the inventory when a burning campfire (any campfire of the game,
 --     the camps too) is within cook_radius: all the pieces of that kind are roasted for cook_time_s seconds each (real
---     time); roasted meat is a new item (gwd_cc_*, see recipes.ltx) that feeds more and irradiates much less.
+--     time); roasted meat is a new item (gwd_campfire_cooking_*, see recipes.ltx) that feeds more and irradiates much less.
 --
 -- Save mode "save at a campfire" (character_creation): the portable campfires do NOT give the right to save, see the
 -- header of gwd_campfire_cooking_fire. The addon patches no file of the base and does not depend on gwd_base_building.

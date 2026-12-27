@@ -8,7 +8,7 @@ its own campfire zone and binder (built on the pattern of `gwd_base_building_dec
 
 ## How to play
 
-- **The "portable campfire" kit** (`gwd_cc_kit_campfire`): use it in the inventory and a campfire is lit in front of you.
+- **The "portable campfire" kit** (`gwd_campfire_cooking_kit_campfire`): use it in the inventory and a campfire is lit in front of you.
   Sold by technicians. For a test: the console command `gwd_campfire_cooking_give_kit`.
 - **Controls:** the "Use" key within 2.2 m of the campfire with nothing under the crosshair puts the fire out or lights
   it. Put it out and press again at once (within a second) - the campfire is packed back into the kit.
@@ -18,7 +18,7 @@ its own campfire zone and binder (built on the pattern of `gwd_base_building_dec
   (a portable one, a camp's, a `gwd_base_building` one) is within `cook_radius`. All the pieces of the chosen kind are
   roasted at once, `cook_time_s` real seconds each (a minute at most). Walk away from the fire and the roasting stops,
   the meat is not spent. The raw meat is removed only when the roasting is done.
-- **Roasted meat** - new items `gwd_cc_*_meat`: satiety about x1.4, radiation x0.15, no health loss. The list "raw =
+- **Roasted meat** - new items `gwd_campfire_cooking_*_meat`: satiety about x1.4, radiation x0.15, no health loss. The list "raw =
   roasted" is `gamedata/configs/plugins/gwd_campfire_cooking/recipes.ltx`; only mutant meat (`mutant_part_*_meat`).
 
 ## Save mode "save at a campfire"
@@ -27,11 +27,11 @@ Portable campfires **do not give the right to save** in the "save at a campfire"
 game). The addon does not touch the flag `_G.ALLOW_SAVING` by which the base decides it in `level_input.action_quick_save`
 and `ui_main_menu`. Nothing in the base sets that flag now (checked in the scripts, gamedata and the engine sources), so a
 campfire set by the player will not allow saving. The campfire zone is marked (`binder.gwd_cc_portable`, the section
-`gwd_cc_campfire_zone`): if the base starts to allow saving "near any burning `Z_CFIRE`", it must skip these campfires.
+`gwd_campfire_cooking_campfire_zone`): if the base starts to allow saving "near any burning `Z_CFIRE`", it must skip these campfires.
 
 ## How it works
 
-- **The zone.** A campfire is a zone of the class `Z_CFIRE` (section `gwd_cc_campfire_zone`, a child of the base
+- **The zone.** A campfire is a zone of the class `Z_CFIRE` (section `gwd_campfire_cooking_campfire_zone`, a child of the base
   `[campfire]`) made by the addon with `alife():create`. It has no model: the fire and the light are the particles of
   the zone.
 - **The binder** (`gwd_campfire_cooking_fire`) is a child of `bind_campfire.campfire_binder`. The base binder puts out
